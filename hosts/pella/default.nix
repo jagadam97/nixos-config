@@ -93,6 +93,18 @@
 
   environment.systemPackages = with pkgs; [ lm_sensors ];
 
+  # The microSD stalls on small synchronous writes (I/O pressure ~97% during
+  # deploys), and journald rotating/vacuuming near the common 300M cap is a
+  # steady source of them. Keep logs persistent - pella ships none off-box, so
+  # they are the only record after a crash - but much smaller, and flush
+  # less often (CRIT and above still sync immediately). Revisit when root
+  # moves to the SSD.
+  services.journald.settings.Journal = {
+    SystemMaxUse = lib.mkForce "64M";
+    SystemMaxFileSize = lib.mkForce "8M";
+    SyncIntervalSec = "15m";
+  };
+
   # Disk health monitoring is wired but off. The only attached disk is the USB
   # stick this system boots from, and SMART passthrough over a USB bridge is
   # unreliable - a unit that always fails just teaches you to ignore it. Turn
