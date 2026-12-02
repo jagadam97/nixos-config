@@ -221,6 +221,11 @@
       # 192.168.4.0/24 subnet, so the LAN path stays up across activation.
       deploy.nodes.pella = {
         hostname = "192.168.4.230";
+        # Push every path from kayda over the LAN instead of letting pella
+        # substitute from cache.nixos.org itself. Faster on the Pi, and a
+        # deploy no longer depends on pella's own DNS/internet working - which
+        # is exactly what a deploy may be trying to fix.
+        fastConnection = true;
         profiles.system = {
           sshUser = "root";
           user = "root";

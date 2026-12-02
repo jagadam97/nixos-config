@@ -12,6 +12,11 @@
   services.netbird.clients.default = {
     # 51820 is taken on nauvoo by the wstunnel UDP listener for wg0
     port = 51830;
+    # Tailscale's ts-input chain drops any 100.64.0.0/10 source not arriving
+    # on tailscale0. NetBird's own address is in that range, so local queries
+    # to its default resolver (<netbird-ip>:53, via lo) were silently dropped
+    # and every lookup on the host failed. Serving on loopback sidesteps it.
+    dns-resolver.address = "127.0.0.153";
     login = {
       enable = true;
       setupKeyFile = config.sops.secrets.netbird_setup_key.path;
