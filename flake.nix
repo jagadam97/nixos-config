@@ -226,6 +226,12 @@
         # deploy no longer depends on pella's own DNS/internet working - which
         # is exactly what a deploy may be trying to fix.
         fastConnection = true;
+        # Magic rollback's confirmation canary lives in tempPath (default
+        # /tmp). An activation that newly mounts a tmpfs on /tmp hides the
+        # waiter's directory, the deployer's confirmation lands in the new
+        # tmpfs, and a good deploy times out and rolls back. /run is mounted
+        # once, in early boot, and never replaced by an activation.
+        tempPath = "/run";
         profiles.system = {
           sshUser = "root";
           user = "root";
