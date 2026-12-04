@@ -23,6 +23,15 @@
 
   networking.hostName = "pella";
 
+  boot.tmp.useTmpfs = true;
+
+  fileSystems."/".options = [ "noatime" "nodiratime" "commit=600" ];
+  fileSystems."/root/.cache" = {
+    device = "tmpfs";
+    fsType = "tmpfs";
+    options = [ "mode=0700" "size=128M" ];
+  };
+
   users.users.jagadam97 = {
     isNormalUser = true;
     description = "jagadam97";
@@ -102,6 +111,7 @@
   services.journald.settings.Journal = {
     SystemMaxUse = lib.mkForce "64M";
     SystemMaxFileSize = lib.mkForce "8M";
+    Storage = "volatile";
     SyncIntervalSec = "15m";
   };
 
