@@ -43,10 +43,14 @@ let
   ];
 
   settings = {
-    server = {
+    # 2.0 moved the listener out of `server` into its own section.
+    http = {
       port = cfg.port;
       listen = cfg.listenAddress;
       baseURL = "/";
+    };
+
+    server = {
       # 2.0 moved users/settings from BoltDB to SQLite and refuses to start
       # while the old string-valued `database` key is present. migrateFrom
       # imports the Bolt file once, only while the SQLite file is missing or
@@ -72,7 +76,6 @@ let
           name = "pella";
           config = {
             defaultEnabled = true;
-            indexingIntervalMinutes = 60;
             rules = [
               # /nix alone is millions of paths on a microSD. Indexing it would
               # dwarf everything else in the index and buy nothing: store paths
@@ -102,10 +105,8 @@ let
         name = baseNameOf m;
         config = {
           defaultEnabled = true;
-          # These live on 192.168.4.240 and are large. Re-walking them from a
-          # Pi over NFS every hour would keep the link and the card busy for
-          # very little; once a day is enough for a search index.
-          indexingIntervalMinutes = 1440;
+          # 2.0 dropped indexingIntervalMinutes; re-index scheduling is now
+          # automatic upstream.
           rules = [ { ignoreSymlinks = true; } ];
         };
       }) nfsMounts;
