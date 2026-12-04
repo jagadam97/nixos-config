@@ -47,7 +47,15 @@ let
       port = cfg.port;
       listen = cfg.listenAddress;
       baseURL = "/";
-      database = "${stateDir}/index.db";
+      # 2.0 moved users/settings from BoltDB to SQLite and refuses to start
+      # while the old string-valued `database` key is present. migrateFrom
+      # imports the Bolt file once, only while the SQLite file is missing or
+      # empty; the Bolt file is left in place, which is what keeps this key
+      # valid on later starts (a missing migrateFrom target is fatal).
+      database = {
+        path = "${stateDir}/filebrowser.sqlite";
+        migrateFrom = "${stateDir}/index.db";
+      };
       cacheDir = cacheDir;
       # journald already timestamps and colourises nothing.
       logging = [

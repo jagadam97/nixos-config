@@ -103,16 +103,47 @@
   environment.systemPackages = with pkgs; [ lm_sensors ];
 
   # The microSD stalls on small synchronous writes (I/O pressure ~97% during
-  # deploys), and journald rotating/vacuuming near the common 300M cap is a
-  # steady source of them. Keep logs persistent - pella ships none off-box, so
-  # they are the only record after a crash - but much smaller, and flush
-  # less often (CRIT and above still sync immediately). Revisit when root
-  # moves to the SSD.
+  # deploys), and journald was by far the biggest writer: 2.8 GB in 3.5 h of
+  # uptime on 2026-12-04, against ~9 MB for everything else. Logs live in RAM
+  # only (/run/log/journal) and are lost on reboot - the trade for not wearing
+  # out the card. Revisit when root moves to the SSD.
   services.journald.settings.Journal = {
+    Storage = "volatile";
+    RuntimeMaxUse = "64M";
+    RuntimeMaxFileSize = "8M";
     SystemMaxUse = lib.mkForce "64M";
     SystemMaxFileSize = lib.mkForce "8M";
-    Storage = "volatile";
     SyncIntervalSec = "15m";
+  };
+
+  # --- Further microSD wear reduction ---
+
+  # Batch dirty pages for longer before writeback (defaults: 5 s / 30 s).
+  # Matches the spirit of commit=600 on /: a power cut already loses up to
+  # 10 minutes of metadata, so holding data for 60 s costs nothing new.
+  boot.kernel.sysctl = {
+    "vm.dirty_writeback_centisecs" = 1500;
+    "vm.dirty_expire_centisecs" = 6000;
+    # zram is the only swap; prefer it over dropping page cache that would
+    # have to be re-read from the card.
+    "vm.swappiness" = 100;
+  };
+
+  # Hard-linking identical store files on every deploy is a burst of small
+  # metadata writes; space on a 30G card with 17G free is not the constraint.
+  nix.settings.auto-optimise-store = lib.mkForce false;
+
+  # Core dumps of a crash-looping service would land on the card.
+  systemd.coredump.settings.Coredump = {
+    Storage = "none";
+    ProcessSizeMax = 0;
+  };
+
+  # /var/tmp is disk-backed by default; /tmp already is tmpfs above.
+  fileSystems."/var/tmp" = {
+    device = "tmpfs";
+    fsType = "tmpfs";
+    options = [ "mode=1777" "size=256M" ];
   };
 
   # Disk health monitoring is wired but off. The only attached disk is the USB

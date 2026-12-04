@@ -105,10 +105,19 @@ let
     # router - do not restart its services to apply an identical closure.
     # Best-effort: if pella is unreachable, fall through and let deploy-rs
     # produce the real error.
+    #
+    # The profile link alone is not enough: a deploy whose rollback itself
+    # fails (seen 2026-12-04, D-Bus timeout mid-rollback) can leave the
+    # profile and the running system disagreeing, and the SHA would then be
+    # recorded as handled while pella runs something else. So the running
+    # system's sw path must match too.
     CURRENT=$(${pkgs.openssh}/bin/ssh $SSH_OPTS "root@${pellaHost}" \
       "readlink -f /nix/var/nix/profiles/system" 2>/dev/null || echo "unknown")
+    CURRENT_SW=$(${pkgs.openssh}/bin/ssh $SSH_OPTS "root@${pellaHost}" \
+      "readlink -f /run/current-system/sw" 2>/dev/null || echo "unknown")
+    WANT_SW=$(readlink -f "$PROFILE/sw")
 
-    if [ "$PROFILE" = "$CURRENT" ]; then
+    if [ "$PROFILE" = "$CURRENT" ] && [ "$WANT_SW" = "$CURRENT_SW" ]; then
       echo "[pella-autodeploy] pella already on this closure. Recording $HEAD."
       echo "$HEAD" > "$STATE"
       github_status success "pella already on this closure — nothing to activate"
