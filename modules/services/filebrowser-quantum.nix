@@ -171,6 +171,10 @@ in
         User = "root";
         ExecStart = "${lib.getExe pkgs.filebrowser-quantum} -c ${configFile}";
         EnvironmentFile = cfg.environmentFile;
+        # 2.0 persists the JWT signing key in its SQLite DB (migrated from
+        # the Bolt DB) and refuses to start if the env var disagrees. The
+        # stored key is now the source of truth; ignore the one in sops.
+        UnsetEnvironment = [ "FILEBROWSER_JWT_TOKEN_SECRET" ];
         StateDirectory = "filebrowser-quantum";
         CacheDirectory = "filebrowser-quantum";
         WorkingDirectory = stateDir;
