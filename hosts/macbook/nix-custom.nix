@@ -36,8 +36,9 @@
   # alienX is Ubuntu with Determinate Nix — 32 cores, so it takes the bulk of
   # the work. Preferred by speedFactor.
   #
-  # nauvoo is the NixOS desktop on the home LAN — 16 cores and a direct
-  # Tailscale path. Kept as a fallback and for jobs with multi-GB outputs,
+  # nauvoo is the NixOS desktop on the home LAN — 16 cores, reached over
+  # NetBird (Tailscale is logged out on this Mac). Kept as a fallback and for
+  # jobs with multi-GB outputs,
   # where the LAN copy back beats alienX's extra cores.
   #
   # Both users are already trusted by their Nix daemons and this key is authorized.
@@ -53,11 +54,11 @@
   environment.etc."nix/machines".text = ''
     # Determinate Nix is not on PATH for non-interactive SSH sessions.
     ssh-ng://dj@alienx.owl-coho.ts.net?remote-program=/nix/var/nix/profiles/default/bin/nix-daemon x86_64-linux,aarch64-linux /Users/dinesh.reddy/.ssh/id_ed25519 32 3 nixos-test,benchmark,big-parallel,uid-range,kvm - c3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSUROcXlwazVwczFBM1h4cVAvWFpuQmJ2Z1hldmpzQzVCaEFLL05Mb0V6OEMgcm9vdEBtYW10aGEtMk4zNzJMMUtIUTJGCg==
-    ssh-ng://dj@nauvoo.owl-coho.ts.net?remote-program=/run/current-system/sw/bin/nix-daemon x86_64-linux,aarch64-linux /Users/dinesh.reddy/.ssh/id_ed25519 16 2 nixos-test,benchmark,big-parallel,kvm - c3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSUVaYnU0Wm9zUW1DUlI0dWVIeVR6VWx5Rjk5a1prYzRpNVh6dzI5OXB5N0Ugcm9vdEBuYXV2b28K
+    ssh-ng://dj@nauvoo.netbird.cloud?remote-program=/run/current-system/sw/bin/nix-daemon x86_64-linux,aarch64-linux /Users/dinesh.reddy/.ssh/id_ed25519 16 2 nixos-test,benchmark,big-parallel,kvm - c3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSUVaYnU0Wm9zUW1DUlI0dWVIeVR6VWx5Rjk5a1prYzRpNVh6dzI5OXB5N0Ugcm9vdEBuYXV2b28K
     # razorback (disabled): NixOS desktop, nix-daemon lives in the system profile.
     #ssh-ng://jagadam97@razorback.owl-coho.ts.net?remote-program=/run/current-system/sw/bin/nix-daemon x86_64-linux,aarch64-linux /Users/dinesh.reddy/.ssh/id_ed25519 16 1 nixos-test,benchmark,big-parallel,uid-range,kvm - c3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSUQ2R2JlWjlTNVlkTzM5a2VPWURsbUJPYUx0ZHEwMlRYU0VVeUVGOG5BUlQgcm9vdEByYXpvcmJhY2sK
   '';
 
   # Override per command with: nix build --builders "$NAUVOO_NIX_BUILDERS" ...
-  environment.variables.NAUVOO_NIX_BUILDERS = "ssh-ng://dj@nauvoo.owl-coho.ts.net?remote-program=/run/current-system/sw/bin/nix-daemon x86_64-linux,aarch64-linux /Users/dinesh.reddy/.ssh/id_ed25519 16 1 nixos-test,benchmark,big-parallel,kvm - c3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSUVaYnU0Wm9zUW1DUlI0dWVIeVR6VWx5Rjk5a1prYzRpNVh6dzI5OXB5N0Ugcm9vdEBuYXV2b28K";
+  environment.variables.NAUVOO_NIX_BUILDERS = "ssh-ng://dj@nauvoo.netbird.cloud?remote-program=/run/current-system/sw/bin/nix-daemon x86_64-linux,aarch64-linux /Users/dinesh.reddy/.ssh/id_ed25519 16 1 nixos-test,benchmark,big-parallel,kvm - c3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSUVaYnU0Wm9zUW1DUlI0dWVIeVR6VWx5Rjk5a1prYzRpNVh6dzI5OXB5N0Ugcm9vdEBuYXV2b28K";
 }
