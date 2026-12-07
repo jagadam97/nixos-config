@@ -25,8 +25,10 @@
     # Remote builders are listed in /etc/nix/machines (written below)
     builders = @/etc/nix/machines
 
-    # Pull build deps from binary caches on the builder, not back through the Mac.
-    builders-use-substitutes = true
+    # Substitute build deps on the Mac, then ship them to the builder over SSH.
+    # Inputs land in the Mac's store too, so they're shared across builders and
+    # reused locally. Costs Mac upload bandwidth (alienX is over WAN).
+    builders-use-substitutes = false
   '';
 
   # Distributed builds: offload Linux builds to alienX (WAN) and nauvoo (LAN).
