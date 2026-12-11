@@ -44,6 +44,10 @@
 
   # Shells
   environment.shells = with pkgs; [ zsh ];
+  # /etc/zshrc: oh-my-zsh (home-manager) already runs compinit and starship
+  # draws the prompt, so skip nix-darwin's duplicate compinit + promptinit.
+  programs.zsh.enableCompletion = false;
+  programs.zsh.promptInit = "";
   environment.systemPath = [ "/opt/homebrew/bin" ];
   environment.pathsToLink = [ "/Applications" ];
 

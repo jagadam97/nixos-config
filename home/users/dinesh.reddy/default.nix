@@ -7,6 +7,17 @@
   ...
 }:
 
+let
+  # Pre-rendered shell hooks; regenerated whenever a tool's store path changes.
+  shellInits = pkgs.runCommand "zsh-shell-inits" { } ''
+    export HOME=$TMPDIR
+    {
+      ${pkgs.starship}/bin/starship init zsh --print-full-init
+      ${pkgs.direnv}/bin/direnv hook zsh
+      ${pkgs.zoxide}/bin/zoxide init zsh
+    } > $out
+  '';
+in
 {
   imports = [
     ./packages.nix
@@ -33,7 +44,8 @@
         "sudo"
         "docker"
         "kubectl"
-        "direnv"
+        # no "direnv": programs.direnv already installs the hook; the plugin
+        # added a second one that ran `direnv export` twice per prompt
       ];
       theme = "robbyrussell";
     };
@@ -68,35 +80,42 @@
       export OTEL_EXPORTER_OTLP_ENDPOINT=https://otlp-gateway-prod-ap-south-0.grafana.net/otlp
       export OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE=cumulative
 
-      # Load secrets from sops-nix
+      # Load secrets from sops-nix.
+      # $(<file) is a zsh builtin read: no process spawn. Every exec costs
+      # ~0.25s here because SentinelOne scans each launch, so startup avoids them.
       ${lib.optionalString (osConfig.sops.secrets ? juspay_api_key) ''
         if [[ -r "${osConfig.sops.secrets.juspay_api_key.path}" ]]; then
-          export JUSPAY_API_KEY=$(cat "${osConfig.sops.secrets.juspay_api_key.path}")
+          export JUSPAY_API_KEY="$(<"${osConfig.sops.secrets.juspay_api_key.path}")"
         fi
       ''}
       ${lib.optionalString (osConfig.sops.secrets ? notion_api_key) ''
         if [[ -r "${osConfig.sops.secrets.notion_api_key.path}" ]]; then
-          export NOTION_API_KEY=$(cat "${osConfig.sops.secrets.notion_api_key.path}")
+          export NOTION_API_KEY="$(<"${osConfig.sops.secrets.notion_api_key.path}")"
         fi
       ''}
       ${lib.optionalString (osConfig.sops.secrets ? bitbucket_token) ''
         if [[ -r "${osConfig.sops.secrets.bitbucket_token.path}" ]]; then
-          export BITBUCKET_TOKEN=$(cat "${osConfig.sops.secrets.bitbucket_token.path}")
+          export BITBUCKET_TOKEN="$(<"${osConfig.sops.secrets.bitbucket_token.path}")"
         fi
       ''}
       ${lib.optionalString (osConfig.sops.secrets ? grafana_otlp_token) ''
         if [[ -r "${osConfig.sops.secrets.grafana_otlp_token.path}" ]]; then
-          local _grafana_token
-          _grafana_token=$(cat "${osConfig.sops.secrets.grafana_otlp_token.path}")
-          export OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic $(printf '542971:%s' "$_grafana_token" | base64 | tr -d '\n')"
+          # one base64 exec (print -rn is a builtin, no trailing newline, same
+          # bytes as the old printf); newline stripped by expansion, not tr
+          _otlp_auth="$(print -rn -- "542971:$(<"${osConfig.sops.secrets.grafana_otlp_token.path}")" | base64)"
+          export OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic ''${_otlp_auth//$'\n'/}"
+          unset _otlp_auth
         fi
       ''}
 
-      # starship, zoxide and direnv init come from their home-manager modules
-
-      # Add homebrew to PATH
-      if [ -d /opt/homebrew ]; then
-        eval "$(/opt/homebrew/bin/brew shellenv)"
+      # Homebrew env, static copy of `brew shellenv` (eval cost ~1.3s per shell)
+      if [[ -d /opt/homebrew ]]; then
+        export HOMEBREW_PREFIX="/opt/homebrew"
+        export HOMEBREW_CELLAR="/opt/homebrew/Cellar"
+        export HOMEBREW_REPOSITORY="/opt/homebrew/Homebrew"
+        fpath[1,0]="/opt/homebrew/share/zsh/site-functions"
+        path=(/opt/homebrew/bin /opt/homebrew/sbin $path)
+        export INFOPATH="/opt/homebrew/share/info:''${INFOPATH:-}"
       fi
 
       # Aliases
@@ -187,13 +206,25 @@
         export AWS_PROFILE=$profile
         echo "AWS_PROFILE=$profile ($acct_name / $acct_id / $role)"
       }
+
+      # starship/direnv/zoxide init scripts, generated at build time instead of
+      # `eval "$(tool init zsh)"` per shell (3+ process spawns saved). Kept last
+      # so zoxide's hooks come after compinit, as zoxide requires.
+      source ${shellInits}
+
+      # fastfetch banner: once per terminal window only. Skipped in nested
+      # shells, tmux panes, editor/agent terminals and non-tty sessions.
+      if [[ -o interactive && -t 1 && $SHLVL -le 1 && -z $TMUX \
+            && -z $CLAUDECODE && $TERM_PROGRAM != vscode && $TERM != dumb ]]; then
+        fastfetch
+      fi
     '';
   };
 
   # Starship configuration
   programs.starship = {
     enable = true;
-    enableZshIntegration = true;
+    enableZshIntegration = false; # sourced from shellInits
     settings = {
       format = "$directory$git_branch$git_state$git_status$nix_shell$character";
       right_format = "$aws$cmd_duration$time";
@@ -222,13 +253,13 @@
   # zoxide - `z <dir>` jump, `zi` interactive pick
   programs.zoxide = {
     enable = true;
-    enableZshIntegration = true;
+    enableZshIntegration = false; # sourced from shellInits
   };
 
   # direnv + nix-direnv - auto-load flake dev shells per directory
   programs.direnv = {
     enable = true;
-    enableZshIntegration = true;
+    enableZshIntegration = false; # sourced from shellInits
     nix-direnv.enable = true;
     config.global = {
       # nix-direnv exports a lot; the per-cd env diff is pure noise
@@ -287,6 +318,35 @@
   };
 
   # Tmux configuration
+  # fastfetch, trimmed for shell startup. Dropped modules measured on this Mac:
+  # packages (~1.2s: walks every nix/brew store entry), shell (~0.25s: spawns
+  # `zsh --version`) and terminal (~0.28s: spawns the terminal app for its
+  # version). Remaining ~0.55s is fastfetch's own launch under SentinelOne.
+  programs.fastfetch = {
+    enable = true;
+    settings = {
+      modules = [
+        "title"
+        "separator"
+        "os"
+        "host"
+        "kernel"
+        "uptime"
+        "display"
+        "wm"
+        "cpu"
+        "gpu"
+        "memory"
+        "swap"
+        "disk"
+        "localip"
+        "battery"
+        "break"
+        "colors"
+      ];
+    };
+  };
+
   programs.tmux = {
     enable = true;
     mouse = true;
