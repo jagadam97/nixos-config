@@ -210,6 +210,30 @@
         };
       };
 
+      # Standalone home-manager for the work MacBook (no admin rights, so
+      # nix-darwin can't be activated there). Same home config as the darwin
+      # one above. Apply with:
+      #   nix run home-manager -- switch -b bak --flake ~/repos/nixos-config#dinesh.reddy
+      homeConfigurations."dinesh.reddy" = home-manager.lib.homeManagerConfiguration {
+        pkgs = import nixpkgs {
+          system = "aarch64-darwin";
+          config.allowUnfree = true;
+        };
+        extraSpecialArgs = {
+          inherit inputs;
+          # The home config reads osConfig; there's no system config here, so
+          # stub it. Secrets come from sops-nix's home module instead
+          # (standalone.nix).
+          osConfig.networking.hostName = "macbook";
+        };
+        modules = [
+          nix-index-database.homeModules.nix-index
+          { programs.nix-index-database.comma.enable = true; }
+          ./home/users/dinesh.reddy
+          ./home/users/dinesh.reddy/standalone.nix
+        ];
+      };
+
       # deploy-rs. Run from kayda, which builds aarch64 under binfmt and pushes
       # the finished closure, so pella never needs GitHub credentials for the
       # private homelab-scrapper input.

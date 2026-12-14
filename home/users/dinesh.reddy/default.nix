@@ -8,6 +8,10 @@
 }:
 
 let
+  # sops secrets: from nix-darwin when run as its module, else from the
+  # sops-nix home-manager module (standalone.nix), else none.
+  secrets = osConfig.sops.secrets or config.sops.secrets or { };
+
   # Pre-rendered shell hooks; regenerated whenever a tool's store path changes.
   shellInits = pkgs.runCommand "zsh-shell-inits" { } ''
     export HOME=$TMPDIR
@@ -83,26 +87,26 @@ in
       # Load secrets from sops-nix.
       # $(<file) is a zsh builtin read: no process spawn. Every exec costs
       # ~0.25s here because SentinelOne scans each launch, so startup avoids them.
-      ${lib.optionalString (osConfig.sops.secrets ? juspay_api_key) ''
-        if [[ -r "${osConfig.sops.secrets.juspay_api_key.path}" ]]; then
-          export JUSPAY_API_KEY="$(<"${osConfig.sops.secrets.juspay_api_key.path}")"
+      ${lib.optionalString (secrets ? juspay_api_key) ''
+        if [[ -r "${secrets.juspay_api_key.path}" ]]; then
+          export JUSPAY_API_KEY="$(<"${secrets.juspay_api_key.path}")"
         fi
       ''}
-      ${lib.optionalString (osConfig.sops.secrets ? notion_api_key) ''
-        if [[ -r "${osConfig.sops.secrets.notion_api_key.path}" ]]; then
-          export NOTION_API_KEY="$(<"${osConfig.sops.secrets.notion_api_key.path}")"
+      ${lib.optionalString (secrets ? notion_api_key) ''
+        if [[ -r "${secrets.notion_api_key.path}" ]]; then
+          export NOTION_API_KEY="$(<"${secrets.notion_api_key.path}")"
         fi
       ''}
-      ${lib.optionalString (osConfig.sops.secrets ? bitbucket_token) ''
-        if [[ -r "${osConfig.sops.secrets.bitbucket_token.path}" ]]; then
-          export BITBUCKET_TOKEN="$(<"${osConfig.sops.secrets.bitbucket_token.path}")"
+      ${lib.optionalString (secrets ? bitbucket_token) ''
+        if [[ -r "${secrets.bitbucket_token.path}" ]]; then
+          export BITBUCKET_TOKEN="$(<"${secrets.bitbucket_token.path}")"
         fi
       ''}
-      ${lib.optionalString (osConfig.sops.secrets ? grafana_otlp_token) ''
-        if [[ -r "${osConfig.sops.secrets.grafana_otlp_token.path}" ]]; then
+      ${lib.optionalString (secrets ? grafana_otlp_token) ''
+        if [[ -r "${secrets.grafana_otlp_token.path}" ]]; then
           # one base64 exec (print -rn is a builtin, no trailing newline, same
           # bytes as the old printf); newline stripped by expansion, not tr
-          _otlp_auth="$(print -rn -- "542971:$(<"${osConfig.sops.secrets.grafana_otlp_token.path}")" | base64)"
+          _otlp_auth="$(print -rn -- "542971:$(<"${secrets.grafana_otlp_token.path}")" | base64)"
           export OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic ''${_otlp_auth//$'\n'/}"
           unset _otlp_auth
         fi
