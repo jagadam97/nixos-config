@@ -103,6 +103,7 @@ in
     # was environment.systemPackages / fonts.packages in hosts/macbook
     alacritty
     ghostty-bin
+    vscode
     nerd-fonts.fira-code
     nerd-fonts.jetbrains-mono
 
@@ -128,6 +129,20 @@ in
         || warnEcho "brew bundle cleanup failed"
     else
       warnEcho "Homebrew not found at /opt/homebrew; skipping Brewfile"
+    fi
+  '';
+
+  # copyApps re-copies apps into ~/Applications/Home Manager Apps, but
+  # Spotlight doesn't always index the fresh copies as applications (seen with
+  # Jellyfin Desktop: bundle id came up null, so it never showed in Spotlight).
+  # Register them with LaunchServices and re-import them after every copy.
+  home.activation.indexApps = lib.hm.dag.entryAfter [ "copyApps" ] ''
+    dir="${home}/Applications/Home Manager Apps"
+    if [[ -d "$dir" ]]; then
+      for app in "$dir"/*.app; do
+        run /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$app" || true
+        run /usr/bin/mdimport "$app" || true
+      done
     fi
   '';
 
