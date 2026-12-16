@@ -5,5 +5,14 @@
 # AWS SSM Session Manager (needs awscli2 + session-manager-plugin and AWS
 # credentials in the environment). No inbound port 22 or public IP needed.
 Host i-* m-* mi-*
+  User engg.data
   ProxyCommand sh -c "aws ssm start-session --target %h --document-name AWS-StartSSHSession --parameters 'portNumber=%p'"
   StrictHostKeyChecking accept-new
+
+# engg.data box: it can't reach Bitbucket itself, so its ~/.ssh/config sends
+# ssh.bitbucket.juspay.net to localhost:2228. Provide that port from here; git
+# on the box works only while this ssh session is open. A second concurrent
+# session just warns that the port is taken and shares the first one's tunnel.
+Host i-0261938a94814b40a
+  RemoteForward localhost:2228 ssh.bitbucket.juspay.net:22
+  ServerAliveInterval 30
