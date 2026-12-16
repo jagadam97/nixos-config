@@ -419,6 +419,21 @@ in
       bind -r L resize-pane -R 5
     '';
   };
+  # SSO session used by `awsp`. Appended rather than managed via home.file:
+  # awsp writes profiles into ~/.aws/config, so it must stay a mutable file.
+  home.activation.awsSsoSession = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    if ! grep -qsF '[sso-session juspay]' "$HOME/.aws/config"; then
+      run mkdir -p "$HOME/.aws"
+      run tee -a "$HOME/.aws/config" > /dev/null <<'EOF'
+
+    [sso-session juspay]
+    sso_start_url = https://juspayin.awsapps.com/start
+    sso_region = ap-south-1
+    sso_registration_scopes = sso:account:access
+    EOF
+    fi
+  '';
+
   # Environment variables
   home.sessionVariables = {
     EDITOR = "nvim";
