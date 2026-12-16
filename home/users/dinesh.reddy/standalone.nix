@@ -19,7 +19,8 @@ let
   # Standalone-only casks. Ghostty is ghostty-bin on the nix-darwin host, but
   # here it must come from brew: it keeps its Developer ID signature, so macOS
   # App Management blocks home-manager's checkAppManagementPermission write
-  # into it, and granting that permission needs admin.
+  # into it, and granting that permission needs admin. Same for VS Code (cask in
+  # brew-packages.nix): don't add Developer ID-signed apps to home.packages.
   casks = brew.casks ++ [ "ghostty" ];
   brewfile = pkgs.writeText "Brewfile" (
     ''
@@ -115,7 +116,6 @@ in
   home.packages = with pkgs; [
     # was environment.systemPackages / fonts.packages in hosts/macbook
     alacritty
-    vscode
     # The ghostty cask ships no CLI; keep `ghostty` on PATH.
     (writeShellScriptBin "ghostty" ''exec "$HOME/Applications/Ghostty.app/Contents/MacOS/ghostty" "$@"'')
     nerd-fonts.fira-code
