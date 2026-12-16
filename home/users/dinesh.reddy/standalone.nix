@@ -16,12 +16,17 @@
 let
   home = config.home.homeDirectory;
   brew = import ../../../hosts/macbook/brew-packages.nix;
+  # Standalone-only casks. Ghostty is ghostty-bin on the nix-darwin host, but
+  # here it must come from brew: it keeps its Developer ID signature, so macOS
+  # App Management blocks home-manager's checkAppManagementPermission write
+  # into it, and granting that permission needs admin.
+  casks = brew.casks ++ [ "ghostty" ];
   brewfile = pkgs.writeText "Brewfile" (
     ''
       cask_args appdir: "${home}/Applications"
     ''
     + lib.concatMapStrings (b: ''brew "${b}"'' + "\n") brew.brews
-    + lib.concatMapStrings (c: ''cask "${c}"'' + "\n") brew.casks
+    + lib.concatMapStrings (c: ''cask "${c}"'' + "\n") casks
   );
 in
 {
@@ -92,6 +97,14 @@ in
     NAUVOO_NIX_BUILDERS = "ssh-ng://dj@nauvoo.netbird.cloud?remote-program=/run/current-system/sw/bin/nix-daemon x86_64-linux,aarch64-linux ${home}/.ssh/id_ed25519 16 1 nixos-test,benchmark,big-parallel,kvm - c3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSUVaYnU0Wm9zUW1DUlI0dWVIeVR6VWx5Rjk5a1prYzRpNVh6dzI5OXB5N0Ugcm9vdEBuYXV2b28K";
   };
 
+  # ~/.ssh/config: just pulls in ssh_custom, where the real host entries live.
+  programs.ssh = {
+    enable = true;
+    enableDefaultConfig = false;
+    includes = [ "ssh_custom" ];
+  };
+  home.file.".ssh/ssh_custom".source = ./ssh_custom;
+
   programs.git.ignores = [
     "*~"
     "*.swp"
@@ -102,8 +115,9 @@ in
   home.packages = with pkgs; [
     # was environment.systemPackages / fonts.packages in hosts/macbook
     alacritty
-    ghostty-bin
     vscode
+    # The ghostty cask ships no CLI; keep `ghostty` on PATH.
+    (writeShellScriptBin "ghostty" ''exec "$HOME/Applications/Ghostty.app/Contents/MacOS/ghostty" "$@"'')
     nerd-fonts.fira-code
     nerd-fonts.jetbrains-mono
 

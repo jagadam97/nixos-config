@@ -1,0 +1,9 @@
+# Included from ~/.ssh/config (programs.ssh in standalone.nix).
+# Linked to ~/.ssh/ssh_custom by home-manager; edit it here in the repo.
+
+# `ssh i-0abc123...` / `ssh m-...`: reach the instance by its ID through
+# AWS SSM Session Manager (needs awscli2 + session-manager-plugin and AWS
+# credentials in the environment). No inbound port 22 or public IP needed.
+Host i-* m-* mi-*
+  ProxyCommand sh -c "aws ssm start-session --target %h --document-name AWS-StartSSHSession --parameters 'portNumber=%p'"
+  StrictHostKeyChecking accept-new
