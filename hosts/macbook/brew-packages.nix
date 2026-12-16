@@ -15,6 +15,7 @@
     "claude-code"
     "font-fira-code"
     "font-powerline-symbols"
+    "google-chrome"
     "herdr-app"
     "iterm2"
     "notion-calendar"
