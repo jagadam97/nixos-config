@@ -126,6 +126,8 @@ in
     sd
     nixpkgs-fmt
     nix-info
+
+    bitwarden-cli # `bw`
   ];
 
   # Homebrew: home-manager has no module for it, so write ~/.Brewfile and run
