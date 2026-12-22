@@ -25,6 +25,7 @@ in
 {
   imports = [
     ./packages.nix
+    ./gpg.nix
   ];
 
   home.username = "dinesh.reddy";
