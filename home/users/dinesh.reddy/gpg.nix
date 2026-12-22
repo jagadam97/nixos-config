@@ -42,6 +42,7 @@ in
   };
 
   # Any repo with a GitHub remote commits and signs as the personal identity.
+  # `**` only spans directories right after a `/`, hence `:*/**` for scp-style.
   programs.git.includes =
     map
       (url: {
@@ -52,7 +53,7 @@ in
         };
       })
       [
-        "git@github.com:**"
+        "git@github.com:*/**"
         "ssh://git@github.com/**"
         "https://github.com/**"
       ];
