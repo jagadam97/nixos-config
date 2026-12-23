@@ -57,6 +57,13 @@ in
         # after 60 s (default 300) hands their VRAM back sooner, so CLIP, face
         # detection and OCR are less often all resident at once.
         MACHINE_LEARNING_MODEL_TTL = "60";
+        # The CUDA provider is given no gpu_mem_limit and its arena keeps its
+        # peak, so batch size sets how big each model's arena grows. Upstream
+        # defaults are 4 faces / 6 text regions per batch; one at a time keeps
+        # the peak low at a small cost on crowded or text-heavy photos.
+        # ("__" maps to the nested max_batch_size setting.)
+        MACHINE_LEARNING_MAX_BATCH_SIZE__FACIAL_RECOGNITION = "1";
+        MACHINE_LEARNING_MAX_BATCH_SIZE__OCR = "1";
       };
       # Left at the default of 1 worker on purpose: each one loads its own
       # copy of the models, the 1050 Ti has 4 GB of VRAM, and this host has
