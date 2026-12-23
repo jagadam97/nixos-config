@@ -61,6 +61,7 @@
     # Haskell Tools
     hlint
     stylish-haskell
+    (haskell.lib.justStaticExecutables haskellPackages.cabal-fmt) # conform: cabal
 
     # OCaml Tools
     ocaml
@@ -130,5 +131,8 @@
     # Nix LSP
     nixd
     nil
+    nixfmt # RFC-style formatter (conform in nvim)
+    statix # nix linter (nvim-lint)
+    deadnix # unused-binding linter (nvim-lint)
   ];
 }
