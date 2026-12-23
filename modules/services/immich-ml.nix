@@ -1,4 +1,4 @@
-# Immich machine-learning worker only.
+# Immich machine-learning worker only, as the upstream CUDA container.
 #
 # The server, postgres and redis stay on the Proxmox docker stack
 # (jagadam97/Donnager, others/immich.yml). Only the ML worker runs here: it is
@@ -9,10 +9,20 @@
 #   - the immich_machine_learning service block deleted
 #   - IMMICH_MACHINE_LEARNING_URL=http://192.168.4.200:3003 on immich_server
 #
-# Note this is the CPU-only build. The container it replaces was
-# release-openvino on the LXC's Intel iGPU; nixpkgs ships no openvino or CUDA
-# variant of immich-machine-learning, so the 1050 Ti sits idle here. To use it,
-# this would have to become an oci-container running release-cuda.
+# Why a container and not services.immich.machine-learning from nixpkgs:
+#   - Immich requires the ML worker to run the same version as the server.
+#     The server comes from the upstream docker images and moves ahead of
+#     nixpkgs (server 4.0.0 vs nixpkgs immich-machine-learning 3.4.3 when this
+#     was written), so the native module drifts out of step with it.
+#   - nixpkgs' onnxruntime is now built with openvinoSupport, so the native
+#     worker silently switched to OpenVINO on the CPU, and OpenVINO cannot
+#     compile the PP-OCRv5 recognition model: every OCR job failed with
+#     "Model wasn't fully converted" (Concat/Conv shape inference).
+#   - The -cuda image runs ONNX Runtime on CUDA, so the GTX 1050 Ti
+#     (compute 6.1, legacy_580 driver from modules/nvidia) finally does the
+#     inference instead of sitting idle.
+#
+# Bump the image tag together with the server's IMMICH_VERSION.
 {
   config,
   pkgs,
@@ -20,33 +30,33 @@
   ...
 }:
 
+let
+  immichVersion = "v4.0.0";
+  cacheDir = "/var/cache/immich-ml";
+in
 {
-  services.immich = {
-    enable = true;
+  # Exposes the GPU to containers via CDI (nvidia.com/gpu=all).
+  hardware.nvidia-container-toolkit.enable = true;
 
-    # Both live on the LXC. Turning the database off also drops the
-    # postgresql.target dependency the module would otherwise add.
-    database.enable = false;
-    redis.enable = false;
+  virtualisation.podman.enable = true;
 
-    machine-learning.enable = true;
-    machine-learning.environment = {
-      # The module pins IMMICH_HOST to "localhost" in its own config block
-      # rather than as a default, so overriding needs mkForce or the two
-      # definitions conflict.
-      #
+  virtualisation.oci-containers = {
+    backend = "podman";
+    containers.immich-ml = {
+      image = "ghcr.io/immich-app/immich-machine-learning:${immichVersion}-cuda";
       # Bound to the static LAN address rather than all interfaces: the ML
       # endpoint has no authentication and this host runs with
-      # networking.firewall.enable = false, so "" would expose inference to
-      # anything that can route here, wireguard included.
-      IMMICH_HOST = lib.mkForce "192.168.4.200";
-      IMMICH_PORT = "3003";
-      # Left at the module default of 1 worker on purpose: each one loads its
-      # own copy of the models and this host has swapDevices = [ ].
+      # networking.firewall.enable = false, so 0.0.0.0 would expose inference
+      # to anything that can route here, wireguard included.
+      ports = [ "192.168.4.200:3003:3003" ];
+      # Downloaded models; survives container recreation and image bumps.
+      volumes = [ "${cacheDir}:/cache" ];
+      # Left at the default of 1 worker on purpose: each one loads its own
+      # copy of the models, the 1050 Ti has 4 GB of VRAM, and this host has
+      # swapDevices = [ ].
+      extraOptions = [ "--device=nvidia.com/gpu=all" ];
     };
   };
 
-  # The module has no per-service toggle - services.immich.enable = true always
-  # defines the backend unit, and it would crash-loop here with no database.
-  systemd.services.immich-server.enable = false;
+  systemd.tmpfiles.rules = [ "d ${cacheDir} 0755 root root -" ];
 }
