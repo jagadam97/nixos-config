@@ -64,12 +64,10 @@ in
         # Unload a model after 60 s idle (default 300), handing its memory
         # back between bursts of uploads.
         MACHINE_LEARNING_MODEL_TTL = "60";
-        # One face / text region per batch (upstream defaults 4 / 6). Set while
-        # fighting the 1050's 4 GB; kept because it bounds peak memory per
-        # request at a small cost on crowded or text-heavy photos.
-        # ("__" maps to the nested max_batch_size setting.)
-        MACHINE_LEARNING_MAX_BATCH_SIZE__FACIAL_RECOGNITION = "1";
-        MACHINE_LEARNING_MAX_BATCH_SIZE__OCR = "1";
+        # Batch sizes are left at upstream defaults (4 faces / 6 text regions):
+        # the iGPU allocates from system RAM, so there is no VRAM to save. To
+        # cap them, set MACHINE_LEARNING_MAX_BATCH_SIZE__FACIAL_RECOGNITION /
+        # __OCR ("__" maps to the nested max_batch_size setting).
       };
       # Intel render node for OpenVINO's GPU plugin. Left at the default of 1
       # worker on purpose: each one loads its own copy of the models and this
