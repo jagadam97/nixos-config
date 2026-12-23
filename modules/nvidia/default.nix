@@ -54,7 +54,7 @@
     ffmpeg-full
 
     # GPU monitoring tools
-    nvtopPackages.nvidia
+    nvtop
     cudaPackages.cuda_nvcc
 
     # Wrapper to ensure NVIDIA is used for compute workloads
