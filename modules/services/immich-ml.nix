@@ -51,6 +51,13 @@ in
       ports = [ "192.168.4.200:3003:3003" ];
       # Downloaded models; survives container recreation and image bumps.
       volumes = [ "${cacheDir}:/cache" ];
+      environment = {
+        # The GPU has 4 GB shared with jellyfin's NVENC transcodes, and each
+        # model's ONNX Runtime CUDA arena only grows. Unloading idle models
+        # after 60 s (default 300) hands their VRAM back sooner, so CLIP, face
+        # detection and OCR are less often all resident at once.
+        MACHINE_LEARNING_MODEL_TTL = "60";
+      };
       # Left at the default of 1 worker on purpose: each one loads its own
       # copy of the models, the 1050 Ti has 4 GB of VRAM, and this host has
       # swapDevices = [ ].
