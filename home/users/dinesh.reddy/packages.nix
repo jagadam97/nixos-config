@@ -21,7 +21,6 @@
     tree
     htop
     btop
-    glances
     tmux
     ncdu
     nano
