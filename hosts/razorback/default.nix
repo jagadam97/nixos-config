@@ -32,6 +32,9 @@
     description = "jagadam97";
     extraGroups = [ "networkmanager" "wheel" "docker" "libvirtd" ];
     linger = true;
+    openssh.authorizedKeys.keys = [
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILSq6auAIbiGxtbPFZCDikNILv61rjuzX+bAsZxbpUuo openpgp:0x4F1F8757 dineshjagadam@gmail.com"
+    ];
   };
 
   # Boot configuration
