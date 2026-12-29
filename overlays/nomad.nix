@@ -1,5 +1,5 @@
 # Pin nomad to 2.0.3 (not yet in nixpkgs)
-{ ... }: {
+{
   nixpkgs.overlays = [
     (final: prev: {
       nomad = prev.buildGo126Module rec {

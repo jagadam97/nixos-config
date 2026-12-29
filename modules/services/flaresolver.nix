@@ -1,5 +1,5 @@
 # FlareSolverr for bypassing Cloudflare
-{ config, lib, pkgs, ... }:
+{ lib, ... }:
 
 {
   services.flaresolverr = {

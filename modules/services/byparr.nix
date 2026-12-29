@@ -5,7 +5,7 @@
 # prebuilt Firefox at runtime. So we run it natively via `uv` from a git
 # checkout, inside an FHS sandbox so the non-Nix Firefox/Python binaries find
 # their shared libraries. Listens on 8192 to avoid the flaresolverr port (8191).
-{ config, lib, pkgs, ... }:
+{ pkgs, ... }:
 
 let
   port = 8192;

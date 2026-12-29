@@ -1,5 +1,5 @@
 # Jellyfin media server
-{ config, pkgs, ... }:
+{ pkgs, ... }:
 
 {
   services.jellyfin = {
@@ -31,20 +31,16 @@
     ];
   };
 
-  # Ensure Jellyfin doesn't start until the RAM disk filesystem is mounted
-  systemd.services.jellyfin = {
-    requires = [ "var-cache-jellyfin-transcodes.mount" ];
-    after = [ "var-cache-jellyfin-transcodes.mount" ];
-  };
-
-  # Automatically clean up orphaned transcode chunks older than 1 hour
-  systemd.tmpfiles.rules = [
-    "e /var/cache/jellyfin/transcodes 0755 jellyfin jellyfin 1h -"
-  ];
-
-  # Force systemd-tmpfiles to run every 15 minutes instead of daily
-  systemd.timers.systemd-tmpfiles-clean = {
-    timerConfig = {
+  systemd = {
+    # Ensure Jellyfin doesn't start until the RAM disk filesystem is mounted
+    services.jellyfin = {
+      requires = [ "var-cache-jellyfin-transcodes.mount" ];
+      after = [ "var-cache-jellyfin-transcodes.mount" ];
+    };
+    tmpfiles.rules = [
+       "e /var/cache/jellyfin/transcodes 0755 jellyfin jellyfin 1h -"
+    ];
+    timers.systemd-tmpfiles-clean.timerConfig = {
       OnBootSec = "15m";
       OnUnitActiveSec = "15m";
     };

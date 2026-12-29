@@ -1,5 +1,5 @@
 # Cachix binary cache configuration
-{ config, pkgs, ... }:
+{  pkgs, ... }:
 
 {
   # Enable Cachix for faster builds

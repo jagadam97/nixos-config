@@ -1,6 +1,4 @@
 # Folding@home distributed computing
-{ config, pkgs, ... }:
-
 {
   services.foldingathome = {
     enable = true;

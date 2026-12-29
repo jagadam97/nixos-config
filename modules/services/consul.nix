@@ -1,5 +1,5 @@
 # HashiCorp Consul - single-node server for local testing
-{ config, pkgs, lib, ... }:
+{ pkgs, ... }:
 
 {
   services.consul = {

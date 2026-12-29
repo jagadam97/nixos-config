@@ -1,5 +1,5 @@
 # Docker and virtualization
-{ config, pkgs, ... }:
+{ pkgs, ... }:
 
 {
   virtualisation.docker = {

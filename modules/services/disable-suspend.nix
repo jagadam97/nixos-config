@@ -1,13 +1,21 @@
 # Disable sleep/suspend/hibernate
-{ config, pkgs, ... }:
-
 {
   # Disable systemd sleep/hibernate
-  systemd.sleep.settings.Sleep = {
-    AllowSuspend = "no";
-    AllowHibernation = "no";
-    AllowSuspendThenHibernate = "no";
-    AllowHybridSleep = "no";
+  systemd = {
+    # Disable sleep/suspend/hibernate 
+    sleep.settings.Sleep = {
+      AllowSuspend = "no";
+      AllowHibernation = "no";
+      AllowSuspendThenHibernate = "no";
+      AllowHybridSleep = "no";
+    };
+    # Mask sleep targers
+    targets = {
+      sleep.enable = false;
+      suspend.enable = false;
+      hibernate.enable = false;
+      hybrid-sleep.enable = false;
+    };
   };
 
   # Disable logind suspend on lid close
@@ -18,10 +26,4 @@
     HandleSuspendKey = "ignore";
     HandleHibernateKey = "ignore";
   };
-
-  # Mask sleep targets
-  systemd.targets.sleep.enable = false;
-  systemd.targets.suspend.enable = false;
-  systemd.targets.hibernate.enable = false;
-  systemd.targets.hybrid-sleep.enable = false;
 }
