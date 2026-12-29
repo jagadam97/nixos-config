@@ -5,7 +5,6 @@
 {
   config,
   lib,
-  pkgs,
   ...
 }:
 
@@ -63,8 +62,7 @@ in
         outputs.influxdb_v2 = [{
           urls = cfg.influxUrls;
           token = "$INFLUX_TOKEN";
-          organization = cfg.organization;
-          bucket = cfg.bucket;
+          inherit (cfg) organization bucket;
         }];
 
         inputs = {
